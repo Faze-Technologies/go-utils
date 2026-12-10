@@ -14,6 +14,7 @@ var InternalServices = map[string]string{
 	"controlService":                     "http://control-service.control-service.svc.cluster.local",
 	"entityService":                      "https://rest.entitysport.com/v2",
 	"eventService":                       "http://event-service.event-service.svc.cluster.local",
+	"engagementService":                  "http://engagement-service.engagement-service.svc.cluster.local",
 	"faqService":                         "http://faq-service.faq-service.svc.cluster.local/faq",
 	"fantasyService":                     "http://fantasy-service.fantasy-service.svc.cluster.local",
 	"fc2Service":                         "http://challenge-service.challenge-service.svc.cluster.local/V2/challenge",

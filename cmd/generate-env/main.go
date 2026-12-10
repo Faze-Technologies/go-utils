@@ -76,6 +76,7 @@ var (
 		"mission-service",
 		"user-level-service",
 		"collectible-score-service",
+		"engagement-service",
 	}
 
 	// bffServices get the BFF-style env: no mongodb secret, plus APM and
