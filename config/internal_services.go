@@ -21,7 +21,6 @@ var InternalServices = map[string]string{
 	"fc3Service":                         "http://challenge-service.challenge-service.svc.cluster.local/V3/challenge",
 	"fcService":                          "http://challenge-service.challenge-service.svc.cluster.local/challenge",
 	"financeService":                     "http://finance-service.finance-service.svc.cluster.local",
-	"ipfsService":                        "https://ipfs-master-jzqvjpxgsa-el.a.run.app",
 	"kycService":                         "http://kyc-service.kyc-service.svc.cluster.local",
 	"newKycService":                      "http://new-kyc-service.new-kyc-service.svc.cluster.local",
 	"superteamSegmentationService":       "http://superteam-segmentation-service.superteam-segmentation-service.svc.cluster.local",
