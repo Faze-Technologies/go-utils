@@ -198,6 +198,23 @@ func (m *Middlewares) verifyKYCStatus(ctx context.Context, userId string, ip str
 	return isVerified, kycCountry, nil
 }
 
+// isGuestToken reports whether the claims belong to a guest (child) token
+// issued by new-auth-service: either the explicit type=child claim, or (for
+// tokens issued before that claim existed) a non-empty data.deviceId, which
+// real-user tokens never carry. Guest tokens share the signing key with
+// real-user tokens, so they must be rejected explicitly where a real user is required.
+func isGuestToken(claims jwt.MapClaims) bool {
+	if typ, _ := claims["type"].(string); typ != "" {
+		return typ == "child"
+	}
+	if d, ok := claims["data"].(map[string]interface{}); ok {
+		if deviceId, _ := d["deviceId"].(string); deviceId != "" {
+			return true
+		}
+	}
+	return false
+}
+
 func (m *Middlewares) AuthenticateUser(c *gin.Context) {
 	accessToken := c.Request.Header.Get("Authorization")
 	if accessToken == "" {
@@ -213,6 +230,11 @@ func (m *Middlewares) AuthenticateUser(c *gin.Context) {
 
 	jwtClaims, ok := token.Claims.(jwt.MapClaims)
 	if !ok {
+		c.AbortWithStatus(http.StatusUnauthorized)
+		return
+	}
+
+	if isGuestToken(jwtClaims) {
 		c.AbortWithStatus(http.StatusUnauthorized)
 		return
 	}
@@ -276,6 +298,12 @@ func (m *Middlewares) AuthenticateUserOptional(c *gin.Context) {
 
 	jwtClaims, ok := token.Claims.(jwt.MapClaims)
 	if !ok {
+		c.Next()
+		return
+	}
+
+	if isGuestToken(jwtClaims) {
+		// A guest is anonymous as far as a real-user context goes.
 		c.Next()
 		return
 	}
