@@ -199,42 +199,12 @@ func (m *Middlewares) verifyKYCStatus(ctx context.Context, userId string, ip str
 }
 
 // isGuestToken reports whether the claims belong to a guest (child) token
-// issued by new-auth-service: either the explicit type=child claim, or (for
-// tokens issued before that claim existed) a non-empty data.deviceId, which
-// real-user tokens never carry. Guest tokens share the signing key with
-// real-user tokens, so they must be rejected explicitly where a real user is required.
+// issued by new-auth-service, i.e. carry the type=child claim. Guest tokens
+// share the signing key with real-user tokens, so they must be rejected
+// explicitly where a real user is required.
 func isGuestToken(claims jwt.MapClaims) bool {
-	if typ, _ := claims["type"].(string); typ != "" {
-		return typ == "child"
-	}
-	if d, ok := claims["data"].(map[string]interface{}); ok {
-		if deviceId, _ := d["deviceId"].(string); deviceId != "" {
-			return true
-		}
-	}
-	return false
-}
-
-// GuestTokenEnforceConfig is the config key that switches guest-token handling
-// from log-only (default, false) to enforcing (true).
-const GuestTokenEnforceConfig = "auth.rejectGuestTokens"
-
-// rejectGuest reports whether the request carries a guest token that must be
-// refused. By default (auth.rejectGuestTokens unset/false) it only logs the
-// request and returns false, so existing behaviour is unchanged while the
-// logs show whether any legitimate caller relies on guest tokens.
-func (m *Middlewares) rejectGuest(c *gin.Context, claims jwt.MapClaims) bool {
-	if !isGuestToken(claims) {
-		return false
-	}
-	enforce := config.GetBool(GuestTokenEnforceConfig)
-	if m.Logger != nil {
-		m.Logger.Warn("guest token presented to user-authenticated route",
-			zap.String("method", c.Request.Method),
-			zap.String("route", c.FullPath()),
-			zap.Bool("enforced", enforce))
-	}
-	return enforce
+	typ, _ := claims["type"].(string)
+	return typ == "child"
 }
 
 func (m *Middlewares) AuthenticateUser(c *gin.Context) {
@@ -256,7 +226,7 @@ func (m *Middlewares) AuthenticateUser(c *gin.Context) {
 		return
 	}
 
-	if m.rejectGuest(c, jwtClaims) {
+	if isGuestToken(jwtClaims) {
 		c.AbortWithStatus(http.StatusUnauthorized)
 		return
 	}
@@ -324,7 +294,7 @@ func (m *Middlewares) AuthenticateUserOptional(c *gin.Context) {
 		return
 	}
 
-	if m.rejectGuest(c, jwtClaims) {
+	if isGuestToken(jwtClaims) {
 		// A guest is anonymous as far as a real-user context goes.
 		c.Next()
 		return
