@@ -59,16 +59,9 @@ func GetAuthUser(c *gin.Context) (*UserDetails, *request.ServiceError) {
 	return &user, nil
 }
 
-// AuthPublicKey returns the PEM public key that user JWTs are verified with:
-// jwt.public_key, the same key new-auth-service uses.
-func AuthPublicKey() string {
-	return config.GetString("jwt.public_key")
-}
-
 func verifyTokenSignature(ctx context.Context, token string) (*jwt.Token, *request.ServiceError) {
 	logger := logs.WithContext(ctx)
-	publicKey := AuthPublicKey()
-	publicKeyBytes := []byte(publicKey)
+	publicKeyBytes := []byte(config.GetString("jwt.public_key"))
 
 	publicKeyParsed, err := jwt.ParseRSAPublicKeyFromPEM(publicKeyBytes)
 	if err != nil {
