@@ -59,17 +59,10 @@ func GetAuthUser(c *gin.Context) (*UserDetails, *request.ServiceError) {
 	return &user, nil
 }
 
-// AuthPublicKey returns the PEM public key that user JWTs are verified with.
-// jwt.public_key is the key new-auth-service itself uses. authPublicKey (the
-// duplicate copy in secretConfig) and auth_public_key (legacy static CONFIG
-// blobs) are fallbacks, kept until every service reads jwt.public_key.
+// AuthPublicKey returns the PEM public key that user JWTs are verified with:
+// jwt.public_key, the same key new-auth-service uses.
 func AuthPublicKey() string {
-	for _, key := range []string{"jwt.public_key", "authPublicKey", "auth_public_key"} {
-		if v := config.GetString(key); v != "" {
-			return v
-		}
-	}
-	return ""
+	return config.GetString("jwt.public_key")
 }
 
 func verifyTokenSignature(ctx context.Context, token string) (*jwt.Token, *request.ServiceError) {
