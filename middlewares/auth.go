@@ -59,16 +59,22 @@ func GetAuthUser(c *gin.Context) (*UserDetails, *request.ServiceError) {
 	return &user, nil
 }
 
+// AuthPublicKey returns the PEM public key that user JWTs are verified with.
+// jwt.public_key is the key new-auth-service itself uses. authPublicKey (the
+// duplicate copy in secretConfig) and auth_public_key (legacy static CONFIG
+// blobs) are fallbacks, kept until every service reads jwt.public_key.
+func AuthPublicKey() string {
+	for _, key := range []string{"jwt.public_key", "authPublicKey", "auth_public_key"} {
+		if v := config.GetString(key); v != "" {
+			return v
+		}
+	}
+	return ""
+}
+
 func verifyTokenSignature(ctx context.Context, token string) (*jwt.Token, *request.ServiceError) {
 	logger := logs.WithContext(ctx)
-	// New shape: camelCase "authPublicKey", the key the shared secretConfig blob
-	// carries. Old shape: snake_case "auth_public_key", still present in the
-	// static CONFIG blobs of services not yet migrated (e.g. spinner-bff-service
-	// on dev-gcp). Support both so an unmigrated service keeps validating tokens.
-	publicKey := config.GetString("authPublicKey")
-	if publicKey == "" {
-		publicKey = config.GetString("auth_public_key")
-	}
+	publicKey := AuthPublicKey()
 	publicKeyBytes := []byte(publicKey)
 
 	publicKeyParsed, err := jwt.ParseRSAPublicKeyFromPEM(publicKeyBytes)
@@ -77,9 +83,11 @@ func verifyTokenSignature(ctx context.Context, token string) (*jwt.Token, *reque
 		return nil, request.CreateInternalServerError(err)
 	}
 
+	// Pin RS256: new-auth-service only issues RS256, and the token must never
+	// choose its own verification algorithm.
 	parsedToken, err := jwt.Parse(token, func(token *jwt.Token) (interface{}, error) {
 		return publicKeyParsed, nil
-	})
+	}, jwt.WithValidMethods([]string{jwt.SigningMethodRS256.Alg()}))
 	if err != nil {
 		logger.Error("Error parsing token", zap.Error(err))
 		return nil, request.CreateUnauthorizedError(err, "Invalid Access Token")
