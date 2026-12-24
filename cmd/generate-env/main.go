@@ -31,6 +31,7 @@ var commonRedisServices = []string{
 
 var (
 	challengeRedisServices = []string{
+		"collectible-service",
 		"edition-upgrade-service",
 		"fc-select-service",
 		"leaderboard-service",
