@@ -23,7 +23,10 @@ func InitPostgresDB() *pgxpool.Pool {
 		config.GetString("postgres.dbname"),
 		config.GetString("postgres.sslmode"))
 
-	logger.Info("Connecting to database", zap.String("db_url", dbURL))
+	// Log only the host and database name.
+	logger.Info("Connecting to database",
+		zap.String("host", config.GetString("postgres.host")),
+		zap.String("dbname", config.GetString("postgres.dbname")))
 
 	cfg, err := pgxpool.ParseConfig(dbURL)
 	if err != nil {
