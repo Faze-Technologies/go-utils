@@ -85,29 +85,38 @@ var (
 	bffServices = []string{"spinner-bff-service", "spinner-adminbff-service", "experience-gateway"}
 
 	// serviceConfigs lists the config secrets a service reads on top of
-	// commonConfig (server, SLACK_TOKEN, gcs, jwt.public_key), which every
+	// commonConfig (server, SLACK_TOKEN, jwt.public_key), which every
 	// service gets, and pubsubConfig (see noPubsubServices). jwtConfig holds the
 	// JWT signing key, so only new-auth-service may load it. They are the old secretConfig split by usage, and all load with
 	// env "secretConfig" so config.go merges them into one base config. When a
 	// service starts reading a key from another config, add that config here
 	// AND to its SECRETS_CONFIG in gitops.
 	serviceConfigs = map[string][]string{
+		"clan-service":                   {"gcsConfig"},
 		"cm-key-service":                 {"walletKeysConfig"},
-		"cm-trade-admin-service":         {"blockchainConfig"},
+		"cm-miscellaneous-service":       {"gcsConfig"},
+		"cm-trade-admin-service":         {"gcsConfig", "blockchainConfig"},
 		"cm-trade-service":               {"blockchainConfig", "appConfig"},
 		"cm-trade-stats-service":         {"appConfig"},
-		"fantasy-service":                {"entityConfig"},
+		"contest-service":                {"gcsConfig"},
+		"engagement-service":             {"gcsConfig"},
+		"fanplay-leaderboard-service":    {"gcsConfig"},
+		"fantasy-service":                {"gcsConfig", "entityConfig"},
 		"finops-service":                 {"paymentConfig", "blockchainConfig"},
-		"iap-admin-service":              {"iapConfig"},
-		"iap-service":                    {"iapConfig"},
+		"iap-admin-service":              {"gcsConfig", "iapConfig"},
+		"iap-service":                    {"gcsConfig", "iapConfig"},
 		"new-auth-service":               {"jwtConfig", "authConfig", "notificationConfig"},
-		"new-kyc-service":                {"kycConfig"},
+		"new-kyc-service":                {"gcsConfig", "kycConfig"},
 		"opensea-leaderboard-service":    {"blockchainConfig", "appConfig"},
 		"prereg-onboarding-service":      {"appConfig"},
+		"referral-service":               {"gcsConfig"},
 		"spinner-adminbff-service":       {"adminAuthConfig"},
 		"spinner-bff-service":            {"blockchainConfig", "notificationConfig", "appConfig"},
-		"superteam-event-admin-service":  {"blockchainConfig", "storageConfig"},
+		"superteam-event-admin-service":  {"gcsConfig", "blockchainConfig", "storageConfig"},
 		"superteam-notification-service": {"notificationConfig"},
+		"superteam-packs-admin-service":  {"gcsConfig"},
+		"user-level-service":             {"gcsConfig"},
+		"winning-service":                {"gcsConfig"},
 	}
 
 	// noPubsubServices don't touch Pub/Sub, so they skip pubsubConfig (its
