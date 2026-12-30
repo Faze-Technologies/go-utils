@@ -47,7 +47,9 @@ var environmentProjects = map[string]string{
 
 // secretConfigKey and mongodbKey get special handling in
 // initFromSecretManager (see the switch there); every other SECRETS_CONFIG
-// entry is merged as-is.
+// entry is merged as-is. secretConfigKey is matched against Env, not Key, so
+// several secrets (commonConfig, jwtConfig, ...) can each use
+// env "secretConfig" and all merge into the base config.
 const (
 	secretConfigKey = "secretConfig"
 	mongodbKey      = "mongodb"
@@ -228,12 +230,12 @@ func initFromSecretManager(env, serviceMode string, isLocalDevelopment bool) {
 			continue
 		}
 
-		switch item.Key {
-		case secretConfigKey:
+		switch {
+		case item.Env == secretConfigKey:
 			if err := viper.MergeConfigMap(parsed); err != nil {
 				panic(fmt.Errorf("failed to merge %q secret: %w", item.Key, err))
 			}
-		case mongodbKey:
+		case item.Key == mongodbKey:
 			// mongodb_clusterUrls values are already host:port/db?query tails
 			// (e.g. "172.16.0.74:27017/analytics-service?retryWrites=..."),
 			// keyed by the camelCase service name (InternalServices
