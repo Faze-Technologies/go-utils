@@ -84,6 +84,47 @@ var (
 	// RATE_LIMIT. They must also be in one of the redis lists above.
 	bffServices = []string{"spinner-bff-service", "spinner-adminbff-service", "experience-gateway"}
 
+	// serviceConfigs lists the config secrets a service reads on top of
+	// commonConfig (server, SLACK_TOKEN, gcs, jwt.public_key), which every
+	// service gets, and pubsubConfig (see noPubsubServices). jwtConfig holds the
+	// JWT signing key, so only new-auth-service may load it. They are the old secretConfig split by usage, and all load with
+	// env "secretConfig" so config.go merges them into one base config. When a
+	// service starts reading a key from another config, add that config here
+	// AND to its SECRETS_CONFIG in gitops.
+	serviceConfigs = map[string][]string{
+		"cm-key-service":                 {"walletKeysConfig"},
+		"cm-trade-admin-service":         {"blockchainConfig"},
+		"cm-trade-service":               {"blockchainConfig", "appConfig"},
+		"cm-trade-stats-service":         {"appConfig"},
+		"fantasy-service":                {"entityConfig"},
+		"finops-service":                 {"paymentConfig", "blockchainConfig"},
+		"iap-admin-service":              {"iapConfig"},
+		"iap-service":                    {"iapConfig"},
+		"new-auth-service":               {"jwtConfig", "authConfig", "notificationConfig"},
+		"new-kyc-service":                {"kycConfig"},
+		"opensea-leaderboard-service":    {"blockchainConfig", "appConfig"},
+		"prereg-onboarding-service":      {"appConfig"},
+		"spinner-adminbff-service":       {"adminAuthConfig"},
+		"spinner-bff-service":            {"blockchainConfig", "notificationConfig", "appConfig"},
+		"superteam-event-admin-service":  {"blockchainConfig", "storageConfig"},
+		"superteam-notification-service": {"notificationConfig"},
+	}
+
+	// noPubsubServices don't touch Pub/Sub, so they skip pubsubConfig (its
+	// service account key). Everyone else gets it by default.
+	noPubsubServices = []string{
+		"cm-key-service",
+		"leaderboard-service",
+		"locking-service",
+		"moment-leaderboard-service",
+		"spinner-adminbff-service",
+		"spinner-bff-service",
+	}
+
+	// fullSecretConfigServices still load the single, unsplit secretConfig:
+	// their key usage hasn't been checked yet.
+	fullSecretConfigServices = []string{"moment-burn-service", "new-key-service"}
+
 	// aerospikeServices gates the aerospikedb SECRETS_CONFIG entry - most
 	// services need it not to. Add service names here as they're onboarded.
 	aerospikeServices = []string{"superteam-event-admin-service", "superteam-segmentation-service", "superteam-user-service"}
@@ -114,12 +155,24 @@ type configItem struct {
 }
 
 func generateSecretsConfig(serviceName string) []configItem {
-	items := []configItem{
-		{Key: "secretConfig", Env: "secretConfig", ParseJSON: true},
-		{Key: "mongodb", Env: "mongodb", ParseJSON: true},
-		{Key: "commonRedis", Env: "redis", ParseJSON: true},
-		{Key: "stage", Env: "stage"},
+	configs := []string{"commonConfig"}
+	if !slices.Contains(noPubsubServices, serviceName) {
+		configs = append(configs, "pubsubConfig")
 	}
+	configs = append(configs, serviceConfigs[serviceName]...)
+	if slices.Contains(fullSecretConfigServices, serviceName) {
+		configs = []string{"secretConfig"}
+	}
+
+	var items []configItem
+	for _, key := range configs {
+		items = append(items, configItem{Key: key, Env: "secretConfig", ParseJSON: true})
+	}
+	items = append(items,
+		configItem{Key: "mongodb", Env: "mongodb", ParseJSON: true},
+		configItem{Key: "commonRedis", Env: "redis", ParseJSON: true},
+		configItem{Key: "stage", Env: "stage"},
+	)
 
 	fmt.Printf("Generating .env for %s service\n", serviceName)
 
