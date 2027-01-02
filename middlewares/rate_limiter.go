@@ -29,27 +29,8 @@ func rateLimitConfig() map[string]interface{} {
 }
 
 func RateLimiter(cache *cache.Cache, redisKey string) gin.HandlerFunc {
-	logger := logs.GetLogger()
-
-	whitelistedOrigins := make(map[string]bool)
-	for _, origin := range cast.ToStringSlice(rateLimitConfig()["whitelisted-origins"]) {
-		whitelistedOrigins[origin] = true
-	}
-	logger.Info("Rate limiter initialized", zap.Int("whitelisted_origins", len(whitelistedOrigins)))
-
 	return func(c *gin.Context) {
 		logger := logs.WithContext(c.Request.Context())
-		origin := c.GetHeader("Origin")
-		if whitelistedOrigins[origin] {
-			logger.Debug("Rate limit skipped for whitelisted origin",
-				zap.String("origin", origin),
-				zap.String("ip", c.ClientIP()),
-				zap.String("path", c.Request.URL.Path),
-			)
-			c.Next()
-			return
-		}
-
 		ctx := context.Background()
 		ip := resolveClientIP(c)
 		key := fmt.Sprintf(redisKey, ip)
@@ -66,7 +47,7 @@ func RateLimiter(cache *cache.Cache, redisKey string) gin.HandlerFunc {
 		if int(count) > rateLimitCount {
 			logger.Warn("Rate limit exceeded",
 				zap.String("ip", ip),
-				zap.String("origin", origin),
+				zap.String("origin", c.GetHeader("Origin")),
 				zap.String("path", c.Request.URL.Path),
 				zap.Int64("count", count),
 				zap.Int("limit", rateLimitCount),

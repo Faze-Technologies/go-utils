@@ -226,7 +226,7 @@ func writeEnvFile(serviceName string, items []configItem) error {
 
 	if slices.Contains(bffServices, serviceName) {
 		content += fmt.Sprintf(
-			"APM='{\"enabled\": true, \"serviceName\": \"%s\", \"otlpEndpoint\": \"signoz-otel-collector.observability.svc.cluster.local:4317\"}'\nRATE_LIMIT='{\"count\": 250, \"duration\": 60, \"whitelisted-origins\": [\"https://tachyon.rath.fi\"]}'\n",
+			"APM='{\"enabled\": true, \"serviceName\": \"%s\", \"otlpEndpoint\": \"signoz-otel-collector.observability.svc.cluster.local:4317\"}'\nRATE_LIMIT='{\"count\": 250, \"duration\": 60}'\n",
 			serviceName,
 		)
 	}
